@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Study Buddy</title>
+<style>
+:root{
+  --paper:#f3f5f9; --sheet:#ffffff; --ink:#14213d; --muted:#5d6b85; --line:#d9dfeb;
+  --pen:#2f5bea; --hl:#ffe14d; --hl-ink:#14213d; --ok:#1f9d63; --bad:#d64545;
+  --grid:rgba(47,91,234,.07);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#0f1726; --sheet:#172138; --ink:#e8edf7; --muted:#9aa8c4; --line:#2a3754;
+    --pen:#7aa2ff; --hl:#f2d230; --hl-ink:#101826; --ok:#43d19b; --bad:#ff7b7b;
+    --grid:rgba(122,162,255,.07);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; color:var(--ink); background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:28px 28px;
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  min-height:100vh;
+}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+h1{font:700 1.5rem/1.1 Georgia,"Times New Roman",serif;margin:0;letter-spacing:-.01em}
+#pill{background:var(--hl);color:var(--hl-ink);font-weight:700;padding:4px 12px;border-radius:999px;white-space:nowrap}
+#banner .note{background:var(--hl);color:var(--hl-ink);padding:10px 14px;border-radius:8px;margin-bottom:8px;font-weight:600}
+nav{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--line);margin-bottom:18px}
+.tab{background:none;border:0;color:var(--muted);font:inherit;font-weight:600;padding:10px 12px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap}
+.tab.on{color:var(--pen);border-bottom-color:var(--pen)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+.sheet{background:var(--sheet);border:1px solid var(--line);border-left:6px solid var(--pen);border-radius:6px;padding:20px 18px}
+.subject{color:var(--muted);font-size:.9rem;margin:0 0 6px}
+h2{font:600 1.35rem/1.35 Georgia,"Times New Roman",serif;margin:0 0 16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chip{border:1px solid var(--line);background:var(--sheet);color:var(--ink);font:inherit;padding:6px 14px;border-radius:999px;cursor:pointer}
+.chip.on{background:var(--pen);border-color:var(--pen);color:#fff}
+.opt{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin-bottom:8px;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--pen)}
+.opt:disabled{cursor:default;color:var(--ink)}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,transparent);font-weight:600}
+.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.primary{background:var(--pen);color:#fff;border:0;border-radius:6px;font:inherit;font-weight:600;padding:11px 18px;cursor:pointer;margin-top:6px}
+.ghost{background:none;border:1px solid var(--line);color:var(--ink);border-radius:6px;font:inherit;padding:8px 12px;cursor:pointer}
+.fb{margin-top:10px}
+.okt{color:var(--ok);font-weight:700}.badt{color:var(--bad);font-weight:700}
+.muted{color:var(--muted)}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{background:var(--sheet);border:1px solid var(--line);border-radius:6px;padding:14px}
+.stat b{display:block;font:700 2.4rem/1 Georgia,serif}
+.stat.big{grid-column:1/-1;background:var(--hl);color:var(--hl-ink);border-color:var(--hl)}
+.stat.big b{font-size:4rem}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.toast{margin-top:12px;font-weight:600;color:var(--ok)}
+.err{color:var(--bad)}
+footer{margin-top:32px;color:var(--muted);font-size:.9rem}
+footer a{color:var(--pen)}
+@media (prefers-reduced-motion:no-preference){.opt,.chip,.primary{transition:border-color .15s,background .15s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Study Buddy</h1><div id="pill"></div></header>
+  <div id="banner"></div>
+  <nav id="nav" aria-label="Sections"></nav>
+  <main id="view"></main>
+  <footer>
+    Made by [Your name] for [your course], [your school].
+    <a href="https://github.com/YOUR-USERNAME/study-buddy-web">Source code on GitHub</a>
+  </footer>
+</div>
+
+<script>
+/* ===== 1. YOUR QUESTIONS: replace these with questions from your own field ===== */
+const DEFAULT_QUESTIONS = [
+  {subject:"Networks", question:"Which OSI layer handles routing between networks?",
+   options:["Physical","Data Link","Network","Transport"], answer:2,
+   explanation:"The Network layer (Layer 3) handles IP addressing and routing."},
+  {subject:"Networks", question:"What is the default port for HTTPS?",
+   options:["80","443","22","25"], answer:1,
+   explanation:"HTTPS uses port 443. HTTP uses 80, SSH uses 22, SMTP uses 25."},
+  {subject:"Networks", question:"What does DNS do?",
+   options:["Translates domain names into IP addresses","Encrypts web traffic","Assigns IP addresses automatically","Blocks malicious websites"], answer:0,
+   explanation:"DNS works like a phone book: it turns names like example.com into IP addresses."},
+  {subject:"Python", question:"Which keyword defines a function in Python?",
+   options:["func","def","function","lambda"], answer:1,
+   explanation:"Functions are defined with the def keyword."},
+  {subject:"Python", question:"What does len([1, 2, 3]) return?",
+   options:["2","3","4","An error"], answer:1,
+   explanation:"The list has 3 items, so len returns 3."},
+  {subject:"Python", question:"Which of these types is immutable?",
+   options:["list","dict","tuple","set"], answer:2,
+   explanation:"Tuples cannot be changed after creation. Lists, dicts and sets can."}
+];
+
+/* ===== 2. Helpers ===== */
+const $ = s => document.querySelector(s);
+const LET = "ABCD";
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+function h(tag, props = {}, ...kids){
+  const e = document.createElement(tag);
+  for(const [k, v] of Object.entries(props)){
+    if(k === "class") e.className = v;
+    else if(k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  kids.flat().filter(c => c != null && c !== false).forEach(c => e.append(c));
+  return e;
+}
+const allQ = () => DEFAULT_QUESTIONS.concat(store.get("sb_custom", []));
+const rand = arr => arr[Math.floor(Math.random() * arr.length)];
+const pad = n => String(n).padStart(2, "0");
+const dstr = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayStr = () => dstr(new Date());
+const yesterdayStr = () => { const d = new Date(); d.setDate(d.getDate()-1); return dstr(d); };
+function daysLeft(s){
+  const [y,m,d] = s.split("-").map(Number);
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((new Date(y, m-1, d) - start) / 86400000);
+}
+
+/* ===== 3. Score and streak ===== */
+function recordAnswer(correct){
+  const s = store.get("sb_stats", {score:0, streak:0, last:null, answered:0});
+  const t = todayStr();
+  if(s.last !== t){ s.streak = (s.last === yesterdayStr()) ? s.streak + 1 : 1; s.last = t; }
+  s.answered++; if(correct) s.score++;
+  store.set("sb_stats", s);
+  return s;
+}
+function getStats(){
+  const s = store.get("sb_stats", {score:0, streak:0, last:null, answered:0});
+  if(s.last && s.last !== todayStr() && s.last !== yesterdayStr()) s.streak = 0;
+  return s;
+}
+function updatePill(){
+  const s = getStats();
+  $("#pill").textContent = `Streak ${s.streak}   Score ${s.score}`;
+}
+
+/* ===== 4. Exam banner ===== */
+function updateBanner(){
+  const b = $("#banner"); b.replaceChildren();
+  store.get("sb_exams", []).forEach(e => {
+    const d = daysLeft(e.date);
+    if(d >= 0 && d <= 7){
+      const when = d === 0 ? "is today" : d === 1 ? "is tomorrow" : `is in ${d} days`;
+      b.append(h("div", {class:"note"}, `${e.subject} exam ${when}. Do a quick quiz now.`));
+    }
+  });
+}
+
+/* ===== 5. Tabs ===== */
+const TABS = [["quiz","Quiz"],["streak","Streak"],["exams","Exams"],["add","Add question"],["duel","Duel"]];
+let current = "quiz";
+const RENDER = {quiz:renderQuiz, streak:renderStreak, exams:renderExams, add:renderAdd, duel:renderDuel};
+function go(t){ current = t; drawNav(); RENDER[t](); }
+function drawNav(){
+  $("#nav").replaceChildren(...TABS.map(([id, label]) =>
+    h("button", {class:"tab" + (id === current ? " on" : ""), onclick:() => go(id)}, label)));
+}
+
+/* ===== 6. Quiz ===== */
+let quizSubject = "All";
+function chipsFor(selected, onPick){
+  const subs = ["All", ...new Set(allQ().map(q => q.subject))];
+  return h("div", {class:"chips"}, subs.map(s =>
+    h("button", {class:"chip" + (s === selected ? " on" : ""), onclick:() => onPick(s)}, s)));
+}
+function renderQuiz(){
+  const v = $("#view"); v.replaceChildren();
+  v.append(chipsFor(quizSubject, s => { quizSubject = s; renderQuiz(); }));
+  const pool = allQ().filter(q => quizSubject === "All" || q.subject === quizSubject);
+  if(!pool.length){ v.append(h("p", {class:"muted"}, "No questions for this subject yet. Add one in the Add question tab.")); return; }
+  const q = rand(pool);
+  const fb = h("div", {class:"fb"});
+  const btns = q.options.map((o, i) => h("button", {class:"opt", onclick:() => pick(i)}, `${LET[i]}. ${o}`));
+  function pick(i){
+    const right = i === q.answer;
+    btns.forEach((b, j) => { b.disabled = true; if(j === q.answer) b.classList.add("ok"); else if(j === i) b.classList.add("bad"); });
+    const s = recordAnswer(right);
+    fb.append(
+      h("p", {class:right ? "okt" : "badt"}, right ? "Correct!" : "Not quite."),
+      q.explanation ? h("p", {}, q.explanation) : null,
+      h("p", {class:"muted"}, `Streak: ${s.streak} day(s). Score: ${s.score}.`),
+      h("button", {class:"primary", onclick:renderQuiz}, "Next question")
+    );
+    updatePill();
+  }
+  v.append(h("section", {class:"sheet"}, h("p", {class:"subject"}, q.subject), h("h2", {}, q.question), btns, fb));
+}
+
+/* ===== 7. Streak ===== */
+function renderStreak(){
+  const v = $("#view"); v.replaceChildren();
+  const s = getStats();
+  const acc = s.answered ? Math.round(100 * s.score / s.answered) : 0;
+  v.append(
+    h("div", {class:"stats"},
+      h("div", {class:"stat big"}, h("b", {}, String(s.streak)), "days in a row"),
+      h("div", {class:"stat"}, h("b", {}, String(s.score)), "correct answers"),
+      h("div", {class:"stat"}, h("b", {}, acc + "%"), `accuracy over ${s.answered} answers`)),
+    h("p", {class:"muted"}, "Answer at least one question every day to keep your streak alive."),
+    h("button", {class:"ghost", onclick:() => {
+      if(confirm("Reset your score and streak?")){ store.set("sb_stats", {score:0, streak:0, last:null, answered:0}); updatePill(); renderStreak(); }
+    }}, "Reset my stats"));
+}
+
+/* ===== 8. Exams ===== */
+function renderExams(){
+  const v = $("#view"); v.replaceChildren();
+  const subj = h("input", {type:"text", placeholder:"Networks", maxlength:"40"});
+  const date = h("input", {type:"date"});
+  const msg = h("p", {class:"toast"});
+  const save = h("button", {class:"primary", onclick:() => {
+    if(!subj.value.trim() || !date.value){ msg.className = "toast err"; msg.textContent = "Enter a subject and a date."; return; }
+    if(daysLeft(date.value) < 0){ msg.className = "toast err"; msg.textContent = "That date has already passed."; return; }
+    const list = store.get("sb_exams", []);
+    list.push({subject:subj.value.trim(), date:date.value});
+    store.set("sb_exams", list);
+    updateBanner(); renderExams();
+  }}, "Save exam date");
+  v.append(h("label", {}, "Subject"), subj, h("label", {}, "Exam date"), date, save, msg);
+
+  const list = store.get("sb_exams", []).map((e, i) => ({...e, i})).sort((a, b) => a.date.localeCompare(b.date));
+  if(!list.length){ v.append(h("p", {class:"muted"}, "No exams saved yet. Add one above and the app will remind you during the last 7 days.")); return; }
+  list.forEach(e => {
+    const d = daysLeft(e.date);
+    const when = d < 0 ? "passed" : d === 0 ? "today" : d === 1 ? "tomorrow" : `in ${d} days`;
+    v.append(h("div", {class:"row"},
+      h("div", {}, h("b", {}, e.subject), h("div", {class:"muted"}, `${e.date}, ${when}`)),
+      h("button", {class:"ghost", onclick:() => {
+        const all = store.get("sb_exams", []); all.splice(e.i, 1); store.set("sb_exams", all); updateBanner(); renderExams();
+      }}, "Delete")));
+  });
+}
+
+/* ===== 9. Add a question ===== */
+function renderAdd(){
+  const v = $("#view"); v.replaceChildren();
+  const subject = h("input", {type:"text", placeholder:"Networks", maxlength:"40"});
+  const question = h("input", {type:"text", placeholder:"Your question", maxlength:"200"});
+  const opts = [0,1,2,3].map(i => h("input", {type:"text", placeholder:`Option ${LET[i]}`, maxlength:"120"}));
+  const correct = h("select", {}, [0,1,2,3].map(i => h("option", {value:String(i)}, `Option ${LET[i]}`)));
+  const expl = h("input", {type:"text", placeholder:"Why is it correct? (optional)", maxlength:"250"});
+  const msg = h("p", {class:"toast"});
+  const save = h("button", {class:"primary", onclick:() => {
+    if(!subject.value.trim() || !question.value.trim() || opts.some(o => !o.value.trim())){
+      msg.className = "toast err"; msg.textContent = "Fill in the subject, the question and all four options."; return;
+    }
+    const list = store.get("sb_custom", []);
+    list.push({subject:subject.value.trim(), question:question.value.trim(), options:opts.map(o => o.value.trim()),
+               answer:Number(correct.value), explanation:expl.value.trim()});
+    store.set("sb_custom", list);
+    [subject, question, expl, ...opts].forEach(i => i.value = "");
+    msg.className = "toast"; msg.textContent = "Question added. Find it in the Quiz tab.";
+  }}, "Add question");
+  v.append(h("label", {}, "Subject"), subject, h("label", {}, "Question"), question,
+           h("label", {}, "Options"), ...opts.map(o => h("div", {style:"margin-bottom:6px"}, o)),
+           h("label", {}, "Correct answer"), correct, h("label", {}, "Explanation"), expl, save, msg);
+}
+
+/* ===== 10. Duel (two players, one device) ===== */
+let D = null;
+function newRound(){ D.q = rand(allQ().filter(q => D.subject === "All" || q.subject === D.subject)); D.picks = []; }
+function renderDuel(){
+  const v = $("#view"); v.replaceChildren();
+
+  if(!D){ // setup
+    const n1 = h("input", {type:"text", placeholder:"Player 1", maxlength:"20"});
+    const n2 = h("input", {type:"text", placeholder:"Player 2", maxlength:"20"});
+    const sel = h("select", {}, ["All", ...new Set(allQ().map(q => q.subject))].map(s => h("option", {value:s}, s)));
+    v.append(h("p", {class:"muted"}, "Two players, one device, five rounds. Each player picks an answer in secret, then the answer is revealed."),
+      h("label", {}, "Player 1"), n1, h("label", {}, "Player 2"), n2, h("label", {}, "Subject"), sel,
+      h("button", {class:"primary", onclick:() => {
+        D = {names:[n1.value.trim() || "Player 1", n2.value.trim() || "Player 2"], subject:sel.value, scores:[0,0], round:1, total:5};
+        newRound(); renderDuel();
+      }}, "Start duel"));
+    return;
+  }
+
+  if(D.round > D.total){ // final
+    const [a, b] = D.scores;
+    const result = a === b ? "It's a draw!" : `${D.names[a > b ? 0 : 1]} wins the duel!`;
+    v.append(h("div", {class:"stat big"}, h("b", {}, `${a} to ${b}`), result),
+      h("p", {class:"muted"}, `${D.names[0]}: ${a} points. ${D.names[1]}: ${b} points.`),
+      h("button", {class:"primary", onclick:() => { D = null; renderDuel(); }}, "Play again"));
+    return;
+  }
+
+  const q = D.q, turn = D.picks.length;
+  const head = h("p", {class:"subject"}, `Round ${D.round} of ${D.total}. ${D.names[0]} ${D.scores[0]}, ${D.names[1]} ${D.scores[1]}.`);
+  if(turn < 2){
+    const btns = q.options.map((o, i) => h("button", {class:"opt", onclick:() => {
+      D.picks.push(i);
+      if(D.picks.length === 2){ D.picks.forEach((p, k) => { if(p === q.answer) D.scores[k]++; }); }
+      renderDuel();
+    }}, `${LET[i]}. ${o}`));
+    v.append(h("section", {class:"sheet"}, head, h("h2", {}, q.question),
+      h("p", {class:"okt"}, `${D.names[turn]}, pick your answer. The other player looks away.`), btns));
+    return;
+  }
+  // reveal
+  const btns = q.options.map((o, i) => h("button", {class:"opt" + (i === q.answer ? " ok" : ""), disabled:"true"}, `${LET[i]}. ${o}`));
+  const lines = D.picks.map((p, k) => h("p", {class:p === q.answer ? "okt" : "badt"},
+    `${D.names[k]} chose ${LET[p]}: ${p === q.answer ? "correct" : "wrong"}.`));
+  const last = D.round === D.total;
+  v.append(h("section", {class:"sheet"}, head, h("h2", {}, q.question), btns, lines,
+    q.explanation ? h("p", {}, q.explanation) : null,
+    h("button", {class:"primary", onclick:() => { D.round++; if(D.round <= D.total) newRound(); renderDuel(); }},
+      last ? "See the result" : "Next round")));
+}
+
+/* ===== 11. Start ===== */
+updatePill(); updateBanner(); go("quiz");
+</script>
+</body>
+</html>
